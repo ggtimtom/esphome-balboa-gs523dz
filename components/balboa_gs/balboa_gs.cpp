@@ -74,8 +74,8 @@ void BalboaGSComponent::update() {
     this->filter2_->publish_state(this->display_filter2_);
   if (this->filtration_ != nullptr)
     this->filtration_->publish_state(this->display_filtration_);
-  if (this->display_backlight_ != nullptr)
-    this->display_backlight_->publish_state(this->display_backlight_);
+  if (this->display_backlight_sensor_ != nullptr)
+    this->display_backlight_sensor_->publish_state(this->display_backlight_);
   if (this->standard_mode_ != nullptr)
     this->standard_mode_->publish_state(this->display_standard_mode_);
   if (this->eco_mode_ != nullptr)
