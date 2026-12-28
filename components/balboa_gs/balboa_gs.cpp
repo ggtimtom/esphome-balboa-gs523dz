@@ -239,9 +239,24 @@ void BalboaGSComponent::decode_display_data() {
     }
     this->lcd_display_[c] = this->lookup_lcd_character(seg[c]);
   }
-  this->lcd_display_[4] = '\0';
 
-  // Status-Bits 29 bis 70 als Text-String (42 Zeichen) für Debugging zusammenbauen
+  // Doppelpunkt (Bit 30) bei Uhrzeitanzeige berücksichtigen
+  this->display_colon_ = this->display_data_buffer_[30];
+  if (this->display_colon_) {
+    char d0 = this->lcd_display_[0];
+    char d1 = this->lcd_display_[1];
+    char d2 = this->lcd_display_[2];
+    char d3 = this->lcd_display_[3];
+    this->lcd_display_[0] = d0;
+    this->lcd_display_[1] = d1;
+    this->lcd_display_[2] = ':';
+    this->lcd_display_[3] = d2;
+    this->lcd_display_[4] = d3;
+    this->lcd_display_[5] = '\0';
+  } else {
+    this->lcd_display_[4] = '\0';
+  }
+
   for (int i = 29; i <= 70; i++) {
     this->raw_status_bits_[i - 29] = this->display_data_buffer_[i] ? '1' : '0';
   }
@@ -260,8 +275,10 @@ void BalboaGSComponent::decode_display_data() {
   this->display_pump2_ = this->display_data_buffer_[59];
   this->display_blower_ = this->display_data_buffer_[60];
   this->display_eco_mode_ = this->display_data_buffer_[60];
+  this->display_pm_ = this->display_data_buffer_[61];
+  this->display_am_ = this->display_data_buffer_[63];
 
-  if (this->lcd_display_[3] == 'C' || this->lcd_display_[3] == 'F') {
+  if (!this->display_colon_ && (this->lcd_display_[3] == 'C' || this->lcd_display_[3] == 'F')) {
     char num_str[5] = {this->lcd_display_[0], this->lcd_display_[1], '.', this->lcd_display_[2], '\0'};
     char *endptr = nullptr;
     float parsed_temp = std::strtof(num_str, &endptr);
@@ -283,7 +300,7 @@ void BalboaSwitch::write_state(bool state) {
 
 void BalboaButton::press_action() {
   if (this->parent_ != nullptr) {
-    this->parent_->queue_command(5);
+    this->parent_->queue_command(this->type_);
   }
 }
 
