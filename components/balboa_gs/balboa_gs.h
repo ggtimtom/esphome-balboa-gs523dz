@@ -73,10 +73,18 @@ class BalboaGSComponent : public PollingComponent {
 
   void set_water_temp_sensor(sensor::Sensor *s) { this->water_temp_ = s; }
   void set_display_text_sensor(text_sensor::TextSensor *s) { this->display_text_ = s; }
+  void set_raw_bits_sensor(text_sensor::TextSensor *s) { this->raw_bits_ = s; }
+
   void set_heater_sensor(binary_sensor::BinarySensor *s) { this->heater_ = s; }
+  void set_heat_icon_sensor(binary_sensor::BinarySensor *s) { this->heat_icon_ = s; }
+  void set_filter_sensor(binary_sensor::BinarySensor *s) { this->filter_ = s; }
   void set_filter1_sensor(binary_sensor::BinarySensor *s) { this->filter1_ = s; }
   void set_filter2_sensor(binary_sensor::BinarySensor *s) { this->filter2_ = s; }
   void set_filtration_sensor(binary_sensor::BinarySensor *s) { this->filtration_ = s; }
+  void set_display_backlight_sensor(binary_sensor::BinarySensor *s) { this->display_backlight_ = s; }
+  void set_standard_mode_sensor(binary_sensor::BinarySensor *s) { this->standard_mode_ = s; }
+  void set_eco_mode_sensor(binary_sensor::BinarySensor *s) { this->eco_mode_ = s; }
+
   void set_pump1_switch(BalboaSwitch *s) { this->pump1_ = s; }
   void set_pump2_switch(BalboaSwitch *s) { this->pump2_ = s; }
   void set_blower_switch(BalboaSwitch *s) { this->blower_ = s; }
@@ -123,16 +131,22 @@ class BalboaGSComponent : public PollingComponent {
   float water_temperature_{NAN};
   float set_temperature_{NAN};
   char lcd_display_[5]{"----"};
+  char raw_status_bits_[44]{""};
 
   bool display_button_{false};
+  bool display_backlight_{false};
   bool display_filter1_{false};
   bool display_filter2_{false};
+  bool display_heat_icon_{false};
+  bool display_filter_{false};
   bool display_filtration_{false};
   bool display_heater_{false};
   bool display_pump1_{false};
   bool display_pump2_{false};
   bool display_blower_{false};
   bool display_light_{false};
+  bool display_standard_mode_{false};
+  bool display_eco_mode_{false};
 
   int update_temp_direction_{0};
   int update_temp_button_presses_{0};
@@ -140,7 +154,18 @@ class BalboaGSComponent : public PollingComponent {
 
   sensor::Sensor *water_temp_{nullptr};
   text_sensor::TextSensor *display_text_{nullptr};
-  binary_sensor::BinarySensor *heater_{nullptr}, *filter1_{nullptr}, *filter2_{nullptr}, *filtration_{nullptr};
+  text_sensor::TextSensor *raw_bits_{nullptr};
+
+  binary_sensor::BinarySensor *heater_{nullptr};
+  binary_sensor::BinarySensor *heat_icon_{nullptr};
+  binary_sensor::BinarySensor *filter_{nullptr};
+  binary_sensor::BinarySensor *filter1_{nullptr};
+  binary_sensor::BinarySensor *filter2_{nullptr};
+  binary_sensor::BinarySensor *filtration_{nullptr};
+  binary_sensor::BinarySensor *display_backlight_{nullptr};
+  binary_sensor::BinarySensor *standard_mode_{nullptr};
+  binary_sensor::BinarySensor *eco_mode_{nullptr};
+
   BalboaSwitch *pump1_{nullptr}, *pump2_{nullptr}, *blower_{nullptr}, *light_{nullptr};
   BalboaClimate *climate_{nullptr};
 };
