@@ -9,6 +9,7 @@ from esphome.const import (
     STATE_CLASS_MEASUREMENT,
 )
 
+CODEOWNERS = ["@ggtimtom"]
 AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor", "switch", "button", "climate"]
 
 balboa_ns = cg.esphome_ns.namespace("balboa_gs")
@@ -35,9 +36,9 @@ CONF_CLIMATE = "thermostat"
 
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(BalboaGSComponent),
-    cv.Required(CONF_CLOCK_PIN): pins.internal_gpio_input_pin_number,
-    cv.Required(CONF_READ_PIN): pins.internal_gpio_input_pin_number,
-    cv.Required(CONF_WRITE_PIN): pins.internal_gpio_output_pin_number,
+    cv.Required(CONF_CLOCK_PIN): pins.internal_gpio_input_pin_schema,
+    cv.Required(CONF_READ_PIN): pins.internal_gpio_input_pin_schema,
+    cv.Required(CONF_WRITE_PIN): pins.internal_gpio_output_pin_schema,
     cv.Optional(CONF_WATER_TEMP): sensor.sensor_schema(
         unit_of_measurement=UNIT_CELSIUS,
         accuracy_decimals=1,
@@ -58,13 +59,13 @@ CONFIG_SCHEMA = cv.Schema({
 }).extend(cv.polling_component_schema("2s"))
 
 async def to_code(config):
-    var = cg.new_Pvariable(
-        config[CONF_ID],
-        config[CONF_CLOCK_PIN],
-        config[CONF_READ_PIN],
-        config[CONF_WRITE_PIN],
-    )
+    var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
+
+    clk = await cg.gpio_pin_expression(config[CONF_CLOCK_PIN])
+    read = await cg.gpio_pin_expression(config[CONF_READ_PIN])
+    write = await cg.gpio_pin_expression(config[CONF_WRITE_PIN])
+    cg.add(var.set_pins(clk, read, write))
 
     if CONF_WATER_TEMP in config:
         sens = await sensor.new_sensor(config[CONF_WATER_TEMP])
