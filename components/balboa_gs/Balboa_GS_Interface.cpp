@@ -429,7 +429,7 @@ void BalboaInterface::decodeDisplayData() {
             attachInterrupt(clockPin, clockPinInterrupt, CHANGE);
 }
 
- ICACHE_RAM_ATTR void BalboaInterface::clockPinInterrupt() {
+ IRAM_ATTR void BalboaInterface::clockPinInterrupt() {
 	  
         
      if (!displayDataBufferReady) {
