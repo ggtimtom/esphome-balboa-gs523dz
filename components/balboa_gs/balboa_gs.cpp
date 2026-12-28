@@ -36,7 +36,6 @@ void BalboaGSComponent::loop() {
     this->display_data_buffer_ready_ = false;
   }
 
-  // Asynchrone Temperatur-Tastendrücke abarbeiten (ohne delay!)
   if (this->update_temp_button_presses_ > 0) {
     uint32_t now = millis();
     if (now - this->button_press_timer_prev_ms_ >= BUTTON_PRESS_TIMER_MS) {
@@ -59,14 +58,28 @@ void BalboaGSComponent::update() {
   if (this->display_text_ != nullptr) {
     this->display_text_->publish_state(this->lcd_display_);
   }
+  if (this->raw_bits_ != nullptr) {
+    this->raw_bits_->publish_state(this->raw_status_bits_);
+  }
+
   if (this->heater_ != nullptr)
     this->heater_->publish_state(this->display_heater_);
+  if (this->heat_icon_ != nullptr)
+    this->heat_icon_->publish_state(this->display_heat_icon_);
+  if (this->filter_ != nullptr)
+    this->filter_->publish_state(this->display_filter_);
   if (this->filter1_ != nullptr)
     this->filter1_->publish_state(this->display_filter1_);
   if (this->filter2_ != nullptr)
     this->filter2_->publish_state(this->display_filter2_);
   if (this->filtration_ != nullptr)
     this->filtration_->publish_state(this->display_filtration_);
+  if (this->display_backlight_ != nullptr)
+    this->display_backlight_->publish_state(this->display_backlight_);
+  if (this->standard_mode_ != nullptr)
+    this->standard_mode_->publish_state(this->display_standard_mode_);
+  if (this->eco_mode_ != nullptr)
+    this->eco_mode_->publish_state(this->display_eco_mode_);
 
   if (this->pump1_ != nullptr)
     this->pump1_->publish_state(this->display_pump1_);
@@ -94,11 +107,10 @@ void BalboaGSComponent::set_target_temperature(float temp) {
     this->set_temperature_ = temp;
   }
   float diff = temp - this->set_temperature_;
-  int steps = static_cast<int>(std::round(std::abs(diff) * 2.0f));  // 0.5°C Schritte
+  int steps = static_cast<int>(std::round(std::abs(diff) * 2.0f));
   if (steps == 0)
     return;
 
-  // Erster Tastendruck aktiviert auf dem VL801D oft erst die Temperaturanzeige
   this->update_temp_button_presses_ = steps + 1;
   this->update_temp_direction_ = (diff > 0) ? 1 : -1;
   this->button_press_timer_prev_ms_ = 0;
@@ -147,7 +159,7 @@ void IRAM_ATTR BalboaGSComponent::gpio_intr(BalboaGSComponent *arg) {
       arg->display_data_buffer_ready_ = true;
     }
   } else if (arg->clock_bit_counter_ < TOTAL_DATA_BITS && arg->write_display_data_) {
-    uint8_t bit_pos = arg->clock_bit_counter_ - DISPLAY_DATA_BITS;  // 0..3
+    uint8_t bit_pos = arg->clock_bit_counter_ - DISPLAY_DATA_BITS;
     bool write_val = false;
 
     if (arg->write_temp_up_ && (bit_pos == 0 || bit_pos == 2))
@@ -229,16 +241,26 @@ void BalboaGSComponent::decode_display_data() {
   }
   this->lcd_display_[4] = '\0';
 
+  // Status-Bits 29 bis 70 als Text-String (42 Zeichen) für Debugging zusammenbauen
+  for (int i = 29; i <= 70; i++) {
+    this->raw_status_bits_[i - 29] = this->display_data_buffer_[i] ? '1' : '0';
+  }
+  this->raw_status_bits_[42] = '\0';
+
   this->display_button_ = this->display_data_buffer_[29];
+  this->display_backlight_ = this->display_data_buffer_[33];
   this->display_filter1_ = this->display_data_buffer_[36];
   this->display_filter2_ = this->display_data_buffer_[37];
+  this->display_heat_icon_ = this->display_data_buffer_[39];
+  this->display_filter_ = this->display_data_buffer_[43];
   this->display_filtration_ = this->display_data_buffer_[44];
   this->display_heater_ = this->display_data_buffer_[47];
   this->display_pump1_ = this->display_data_buffer_[48];
+  this->display_standard_mode_ = this->display_data_buffer_[59];
   this->display_pump2_ = this->display_data_buffer_[59];
   this->display_blower_ = this->display_data_buffer_[60];
+  this->display_eco_mode_ = this->display_data_buffer_[60];
 
-  // Temperatur aus den ersten 3 Ziffern parsen (falls gültige Ziffern & 'C' oder 'F' am Ende)
   if (this->lcd_display_[3] == 'C' || this->lcd_display_[3] == 'F') {
     char num_str[5] = {this->lcd_display_[0], this->lcd_display_[1], '.', this->lcd_display_[2], '\0'};
     char *endptr = nullptr;
