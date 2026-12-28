@@ -38,11 +38,15 @@ class BalboaSwitch : public switch_::Switch {
 
 class BalboaButton : public button::Button {
  public:
-  void set_parent(BalboaGSComponent *parent) { this->parent_ = parent; }
+  void set_parent(BalboaGSComponent *parent, uint8_t type) {
+    this->parent_ = parent;
+    this->type_ = type;
+  }
   void press_action() override;
 
  protected:
   BalboaGSComponent *parent_{nullptr};
+  uint8_t type_{0};
 };
 
 class BalboaClimate : public climate::Climate, public Component {
@@ -74,16 +78,22 @@ class BalboaGSComponent : public PollingComponent {
   void set_water_temp_sensor(sensor::Sensor *s) { this->water_temp_ = s; }
   void set_display_text_sensor(text_sensor::TextSensor *s) { this->display_text_ = s; }
   void set_raw_bits_sensor(text_sensor::TextSensor *s) { this->raw_bits_ = s; }
+  void set_heating_mode_text_sensor(text_sensor::TextSensor *s) { this->heating_mode_text_ = s; }
+  void set_filter_text_sensor(text_sensor::TextSensor *s) { this->filter_text_ = s; }
+  void set_ampm_text_sensor(text_sensor::TextSensor *s) { this->ampm_text_ = s; }
 
-  void set_heater_sensor(binary_sensor::BinarySensor *s) { this->heater_ = s; }
-  void set_heat_icon_sensor(binary_sensor::BinarySensor *s) { this->heat_icon_ = s; }
-  void set_filter_sensor(binary_sensor::BinarySensor *s) { this->filter_ = s; }
-  void set_filter1_sensor(binary_sensor::BinarySensor *s) { this->filter1_ = s; }
-  void set_filter2_sensor(binary_sensor::BinarySensor *s) { this->filter2_ = s; }
-  void set_filtration_sensor(binary_sensor::BinarySensor *s) { this->filtration_ = s; }
+  void set_heater_sensor(binary_sensor::BinarySensor *s) { this->heater_sensor_ = s; }
+  void set_heat_icon_sensor(binary_sensor::BinarySensor *s) { this->heat_icon_sensor_ = s; }
+  void set_filter_sensor(binary_sensor::BinarySensor *s) { this->filter_sensor_ = s; }
+  void set_filter1_sensor(binary_sensor::BinarySensor *s) { this->filter1_sensor_ = s; }
+  void set_filter2_sensor(binary_sensor::BinarySensor *s) { this->filter2_sensor_ = s; }
+  void set_filtration_sensor(binary_sensor::BinarySensor *s) { this->filtration_sensor_ = s; }
   void set_display_backlight_sensor(binary_sensor::BinarySensor *s) { this->display_backlight_sensor_ = s; }
-  void set_standard_mode_sensor(binary_sensor::BinarySensor *s) { this->standard_mode_ = s; }
-  void set_eco_mode_sensor(binary_sensor::BinarySensor *s) { this->eco_mode_ = s; }
+  void set_standard_mode_sensor(binary_sensor::BinarySensor *s) { this->standard_mode_sensor_ = s; }
+  void set_eco_mode_sensor(binary_sensor::BinarySensor *s) { this->eco_mode_sensor_ = s; }
+  void set_colon_sensor(binary_sensor::BinarySensor *s) { this->colon_sensor_ = s; }
+  void set_am_sensor(binary_sensor::BinarySensor *s) { this->am_sensor_ = s; }
+  void set_pm_sensor(binary_sensor::BinarySensor *s) { this->pm_sensor_ = s; }
 
   void set_pump1_switch(BalboaSwitch *s) { this->pump1_ = s; }
   void set_pump2_switch(BalboaSwitch *s) { this->pump2_ = s; }
@@ -127,13 +137,15 @@ class BalboaGSComponent : public PollingComponent {
   volatile bool write_pump1_{false};
   volatile bool write_pump2_{false};
   volatile bool write_blower_{false};
+  volatile bool write_time_{false};
 
   float water_temperature_{NAN};
   float set_temperature_{NAN};
-  char lcd_display_[5]{"----"};
+  char lcd_display_[6]{"----"};
   char raw_status_bits_[44]{""};
 
   bool display_button_{false};
+  bool display_colon_{false};
   bool display_backlight_{false};
   bool display_filter1_{false};
   bool display_filter2_{false};
@@ -147,6 +159,8 @@ class BalboaGSComponent : public PollingComponent {
   bool display_light_{false};
   bool display_standard_mode_{false};
   bool display_eco_mode_{false};
+  bool display_pm_{false};
+  bool display_am_{false};
 
   int update_temp_direction_{0};
   int update_temp_button_presses_{0};
@@ -155,16 +169,22 @@ class BalboaGSComponent : public PollingComponent {
   sensor::Sensor *water_temp_{nullptr};
   text_sensor::TextSensor *display_text_{nullptr};
   text_sensor::TextSensor *raw_bits_{nullptr};
+  text_sensor::TextSensor *heating_mode_text_{nullptr};
+  text_sensor::TextSensor *filter_text_{nullptr};
+  text_sensor::TextSensor *ampm_text_{nullptr};
 
-  binary_sensor::BinarySensor *heater_{nullptr};
-  binary_sensor::BinarySensor *heat_icon_{nullptr};
-  binary_sensor::BinarySensor *filter_{nullptr};
-  binary_sensor::BinarySensor *filter1_{nullptr};
-  binary_sensor::BinarySensor *filter2_{nullptr};
-  binary_sensor::BinarySensor *filtration_{nullptr};
+  binary_sensor::BinarySensor *heater_sensor_{nullptr};
+  binary_sensor::BinarySensor *heat_icon_sensor_{nullptr};
+  binary_sensor::BinarySensor *filter_sensor_{nullptr};
+  binary_sensor::BinarySensor *filter1_sensor_{nullptr};
+  binary_sensor::BinarySensor *filter2_sensor_{nullptr};
+  binary_sensor::BinarySensor *filtration_sensor_{nullptr};
   binary_sensor::BinarySensor *display_backlight_sensor_{nullptr};
-  binary_sensor::BinarySensor *standard_mode_{nullptr};
-  binary_sensor::BinarySensor *eco_mode_{nullptr};
+  binary_sensor::BinarySensor *standard_mode_sensor_{nullptr};
+  binary_sensor::BinarySensor *eco_mode_sensor_{nullptr};
+  binary_sensor::BinarySensor *colon_sensor_{nullptr};
+  binary_sensor::BinarySensor *am_sensor_{nullptr};
+  binary_sensor::BinarySensor *pm_sensor_{nullptr};
 
   BalboaSwitch *pump1_{nullptr}, *pump2_{nullptr}, *blower_{nullptr}, *light_{nullptr};
   BalboaClimate *climate_{nullptr};
