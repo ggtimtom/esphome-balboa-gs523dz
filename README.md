@@ -1,6 +1,7 @@
 # ESPHome Balboa GS523DZ / VL801D Component
 
-[![ESPHome CI Build](https://github.com)](https://github.com)
+<img width="1450" height="682" alt="Balboa" src="https://github.com/user-attachments/assets/da8f70cd-c772-4bc3-bb40-6ebf52bade97" />
+
 
 Native **ESPHome** external component for interfacing with **Balboa GS523DZ** (and compatible GS5xxSZ) spa controllers equipped with the **VL801D Deluxe Series** control panel.
 
