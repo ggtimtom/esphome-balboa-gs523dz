@@ -61,25 +61,62 @@ void BalboaGSComponent::update() {
   if (this->raw_bits_ != nullptr) {
     this->raw_bits_->publish_state(this->raw_status_bits_);
   }
+  if (this->heating_mode_text_ != nullptr) {
+    if (this->display_standard_mode_) {
+      this->heating_mode_text_->publish_state("Standard");
+    } else if (this->display_eco_mode_) {
+      this->heating_mode_text_->publish_state("Eco");
+    } else {
+      this->heating_mode_text_->publish_state("");
+    }
+  }
+  if (this->filter_text_ != nullptr) {
+    if (this->display_filter1_ && this->display_filter2_) {
+      this->filter_text_->publish_state("Filter 1+2");
+    } else if (this->display_filter1_) {
+      this->filter_text_->publish_state("Filter 1");
+    } else if (this->display_filter2_) {
+      this->filter_text_->publish_state("Filter 2");
+    } else if (this->display_filter_) {
+      this->filter_text_->publish_state("Filter");
+    } else {
+      this->filter_text_->publish_state("");
+    }
+  }
+  if (this->ampm_text_ != nullptr) {
+    if (this->display_am_) {
+      this->ampm_text_->publish_state("AM");
+    } else if (this->display_pm_) {
+      this->ampm_text_->publish_state("PM");
+    } else {
+      this->ampm_text_->publish_state("");
+    }
+  }
 
-  if (this->heater_ != nullptr)
-    this->heater_->publish_state(this->display_heater_);
-  if (this->heat_icon_ != nullptr)
-    this->heat_icon_->publish_state(this->display_heat_icon_);
-  if (this->filter_ != nullptr)
-    this->filter_->publish_state(this->display_filter_);
-  if (this->filter1_ != nullptr)
-    this->filter1_->publish_state(this->display_filter1_);
-  if (this->filter2_ != nullptr)
-    this->filter2_->publish_state(this->display_filter2_);
-  if (this->filtration_ != nullptr)
-    this->filtration_->publish_state(this->display_filtration_);
+  if (this->heater_sensor_ != nullptr)
+    this->heater_sensor_->publish_state(this->display_heater_);
+  if (this->heat_icon_sensor_ != nullptr)
+    this->heat_icon_sensor_->publish_state(this->display_heat_icon_);
+  if (this->filter_sensor_ != nullptr)
+    this->filter_sensor_->publish_state(this->display_filter_);
+  if (this->filter1_sensor_ != nullptr)
+    this->filter1_sensor_->publish_state(this->display_filter1_);
+  if (this->filter2_sensor_ != nullptr)
+    this->filter2_sensor_->publish_state(this->display_filter2_);
+  if (this->filtration_sensor_ != nullptr)
+    this->filtration_sensor_->publish_state(this->display_filtration_);
   if (this->display_backlight_sensor_ != nullptr)
     this->display_backlight_sensor_->publish_state(this->display_backlight_);
-  if (this->standard_mode_ != nullptr)
-    this->standard_mode_->publish_state(this->display_standard_mode_);
-  if (this->eco_mode_ != nullptr)
-    this->eco_mode_->publish_state(this->display_eco_mode_);
+  if (this->standard_mode_sensor_ != nullptr)
+    this->standard_mode_sensor_->publish_state(this->display_standard_mode_);
+  if (this->eco_mode_sensor_ != nullptr)
+    this->eco_mode_sensor_->publish_state(this->display_eco_mode_);
+  if (this->colon_sensor_ != nullptr)
+    this->colon_sensor_->publish_state(this->display_colon_);
+  if (this->am_sensor_ != nullptr)
+    this->am_sensor_->publish_state(this->display_am_);
+  if (this->pm_sensor_ != nullptr)
+    this->pm_sensor_->publish_state(this->display_pm_);
 
   if (this->pump1_ != nullptr)
     this->pump1_->publish_state(this->display_pump1_);
@@ -130,9 +167,19 @@ void BalboaGSComponent::queue_command(uint8_t cmd_type) {
       break;
     case 4:
       this->write_light_ = true;
+      this->display_light_ = !this->display_light_;
       break;
     case 5:
       this->write_mode_ = true;
+      break;
+    case 6:
+      this->write_temp_up_ = true;
+      break;
+    case 7:
+      this->write_temp_down_ = true;
+      break;
+    case 8:
+      this->write_time_ = true;
       break;
     default:
       break;
@@ -176,6 +223,8 @@ void IRAM_ATTR BalboaGSComponent::gpio_intr(BalboaGSComponent *arg) {
       write_val = true;
     else if (arg->write_mode_ && bit_pos == 3)
       write_val = true;
+    else if (arg->write_time_ && (bit_pos == 0 || bit_pos == 1 || bit_pos == 2))
+      write_val = true;
 
     arg->write_isr_.digital_write(write_val);
 
@@ -189,6 +238,7 @@ void IRAM_ATTR BalboaGSComponent::gpio_intr(BalboaGSComponent *arg) {
       arg->write_pump2_ = false;
       arg->write_blower_ = false;
       arg->write_mode_ = false;
+      arg->write_time_ = false;
     }
   }
 
@@ -240,7 +290,6 @@ void BalboaGSComponent::decode_display_data() {
     this->lcd_display_[c] = this->lookup_lcd_character(seg[c]);
   }
 
-  // Doppelpunkt (Bit 30) bei Uhrzeitanzeige berücksichtigen
   this->display_colon_ = this->display_data_buffer_[30];
   if (this->display_colon_) {
     char d0 = this->lcd_display_[0];
