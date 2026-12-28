@@ -21,9 +21,14 @@ BalboaButton = balboa_ns.class_("BalboaButton", button.Button)
 CONF_CLOCK_PIN = "clock_pin"
 CONF_READ_PIN = "read_pin"
 CONF_WRITE_PIN = "write_pin"
+
 CONF_WATER_TEMP = "water_temperature"
 CONF_DISPLAY_TEXT = "display_text"
 CONF_RAW_BITS = "raw_bits"
+CONF_HEATING_MODE_TEXT = "heating_mode_text"
+CONF_FILTER_TEXT = "filter_text"
+CONF_AMPM_TEXT = "ampm_text"
+
 CONF_HEATER = "heater"
 CONF_HEAT_ICON = "heat_icon"
 CONF_FILTER = "filter"
@@ -33,11 +38,24 @@ CONF_FILTRATION = "filtration"
 CONF_DISPLAY_LIGHT = "display_backlight"
 CONF_STANDARD_MODE = "standard_mode"
 CONF_ECO_MODE = "eco_mode"
+CONF_COLON = "colon"
+CONF_AM = "am"
+CONF_PM = "pm"
+
 CONF_PUMP1 = "pump1"
 CONF_PUMP2 = "pump2"
 CONF_BLOWER = "blower"
 CONF_LIGHT = "light"
+
+CONF_TEMP_UP_BUTTON = "temp_up_button"
+CONF_TEMP_DOWN_BUTTON = "temp_down_button"
+CONF_TIME_BUTTON = "time_button"
 CONF_MODE_BUTTON = "mode_button"
+CONF_LIGHT_BUTTON = "light_button"
+CONF_PUMP1_BUTTON = "pump1_button"
+CONF_PUMP2_BUTTON = "pump2_button"
+CONF_BLOWER_BUTTON = "blower_button"
+
 CONF_CLIMATE = "thermostat"
 
 BINARY_SENSOR_KEYS = [
@@ -50,6 +68,20 @@ BINARY_SENSOR_KEYS = [
     CONF_DISPLAY_LIGHT,
     CONF_STANDARD_MODE,
     CONF_ECO_MODE,
+    CONF_COLON,
+    CONF_AM,
+    CONF_PM,
+]
+
+BUTTON_KEYS = [
+    (CONF_PUMP1_BUTTON, 1),
+    (CONF_PUMP2_BUTTON, 2),
+    (CONF_BLOWER_BUTTON, 3),
+    (CONF_LIGHT_BUTTON, 4),
+    (CONF_MODE_BUTTON, 5),
+    (CONF_TEMP_UP_BUTTON, 6),
+    (CONF_TEMP_DOWN_BUTTON, 7),
+    (CONF_TIME_BUTTON, 8),
 ]
 
 CONFIG_SCHEMA = cv.Schema({
@@ -65,12 +97,15 @@ CONFIG_SCHEMA = cv.Schema({
     ),
     cv.Optional(CONF_DISPLAY_TEXT): text_sensor.text_sensor_schema(),
     cv.Optional(CONF_RAW_BITS): text_sensor.text_sensor_schema(),
+    cv.Optional(CONF_HEATING_MODE_TEXT): text_sensor.text_sensor_schema(),
+    cv.Optional(CONF_FILTER_TEXT): text_sensor.text_sensor_schema(),
+    cv.Optional(CONF_AMPM_TEXT): text_sensor.text_sensor_schema(),
     **{cv.Optional(k): binary_sensor.binary_sensor_schema() for k in BINARY_SENSOR_KEYS},
     cv.Optional(CONF_PUMP1): switch.switch_schema(BalboaSwitch),
     cv.Optional(CONF_PUMP2): switch.switch_schema(BalboaSwitch),
     cv.Optional(CONF_BLOWER): switch.switch_schema(BalboaSwitch),
     cv.Optional(CONF_LIGHT): switch.switch_schema(BalboaSwitch),
-    cv.Optional(CONF_MODE_BUTTON): button.button_schema(BalboaButton),
+    **{cv.Optional(k): button.button_schema(BalboaButton) for k, _ in BUTTON_KEYS},
     cv.Optional(CONF_CLIMATE): climate.climate_schema(BalboaClimate),
 }).extend(cv.polling_component_schema("2s"))
 
@@ -87,13 +122,10 @@ async def to_code(config):
         sens = await sensor.new_sensor(config[CONF_WATER_TEMP])
         cg.add(var.set_water_temp_sensor(sens))
 
-    if CONF_DISPLAY_TEXT in config:
-        txt = await text_sensor.new_text_sensor(config[CONF_DISPLAY_TEXT])
-        cg.add(var.set_display_text_sensor(txt))
-
-    if CONF_RAW_BITS in config:
-        raw = await text_sensor.new_text_sensor(config[CONF_RAW_BITS])
-        cg.add(var.set_raw_bits_sensor(raw))
+    for key in [CONF_DISPLAY_TEXT, CONF_RAW_BITS, CONF_HEATING_MODE_TEXT, CONF_FILTER_TEXT, CONF_AMPM_TEXT]:
+        if key in config:
+            txt = await text_sensor.new_text_sensor(config[key])
+            cg.add(getattr(var, f"set_{key}_sensor")(txt))
 
     for key in BINARY_SENSOR_KEYS:
         if key in config:
@@ -106,9 +138,10 @@ async def to_code(config):
             cg.add(sw.set_parent(var, idx))
             cg.add(getattr(var, f"set_{key}_switch")(sw))
 
-    if CONF_MODE_BUTTON in config:
-        btn = await button.new_button(config[CONF_MODE_BUTTON])
-        cg.add(btn.set_parent(var))
+    for key, idx in BUTTON_KEYS:
+        if key in config:
+            btn = await button.new_button(config[key])
+            cg.add(btn.set_parent(var, idx))
 
     if CONF_CLIMATE in config:
         clim = await climate.new_climate(config[CONF_CLIMATE])
