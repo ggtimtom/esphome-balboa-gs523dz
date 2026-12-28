@@ -1,32 +1,53 @@
 #pragma once
-#include "esphome.h"
-#include "Balboa_GS_Interface.h"
+
+#include <cmath>
+#include <string>
+#include "esphome/core/component.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/log.h"
+#include "esphome/components/sensor/sensor.h"
+#include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/components/binary_sensor/binary_sensor.h"
+#include "esphome/components/switch/switch.h"
+#include "esphome/components/button/button.h"
+#include "esphome/components/climate/climate.h"
 
 namespace esphome {
 namespace balboa_gs {
+
+static const uint8_t DISPLAY_DATA_BUFFER_SIZE = 74;
+static const uint8_t DISPLAY_DATA_BITS = 71;
+static const uint8_t TOTAL_DATA_BITS = 75;
+static const uint32_t DURATION_NEW_CYCLE_US = 5000;
+static const uint32_t BUTTON_PRESS_TIMER_MS = 500;
 
 class BalboaGSComponent;
 
 class BalboaSwitch : public switch_::Switch {
  public:
-  void set_parent(BalboaGSComponent *parent, int type) { parent_ = parent; type_ = type; }
+  void set_parent(BalboaGSComponent *parent, uint8_t type) {
+    this->parent_ = parent;
+    this->type_ = type;
+  }
   void write_state(bool state) override;
+
  protected:
   BalboaGSComponent *parent_{nullptr};
-  int type_{0};
+  uint8_t type_{0};
 };
 
 class BalboaButton : public button::Button {
  public:
-  void set_parent(BalboaGSComponent *parent) { parent_ = parent; }
+  void set_parent(BalboaGSComponent *parent) { this->parent_ = parent; }
   void press_action() override;
+
  protected:
   BalboaGSComponent *parent_{nullptr};
 };
 
 class BalboaClimate : public climate::Climate, public Component {
  public:
-  void set_parent(BalboaGSComponent *parent) { parent_ = parent; }
+  void set_parent(BalboaGSComponent *parent) { this->parent_ = parent; }
   climate::ClimateTraits traits() override {
     auto traits = climate::ClimateTraits();
     traits.set_supports_current_temperature(true);
@@ -37,84 +58,92 @@ class BalboaClimate : public climate::Climate, public Component {
     return traits;
   }
   void control(const climate::ClimateCall &call) override;
+
  protected:
   BalboaGSComponent *parent_{nullptr};
 };
 
 class BalboaGSComponent : public PollingComponent {
  public:
-  BalboaInterface balboa;
-
-  BalboaGSComponent(uint8_t clk, uint8_t read, uint8_t write) : balboa(clk, read, write) {}
-
-  void set_water_temp_sensor(sensor::Sensor *s) { water_temp_ = s; }
-  void set_display_text_sensor(text_sensor::TextSensor *s) { display_text_ = s; }
-  void set_heater_sensor(binary_sensor::BinarySensor *s) { heater_ = s; }
-  void set_filter1_sensor(binary_sensor::BinarySensor *s) { filter1_ = s; }
-  void set_filter2_sensor(binary_sensor::BinarySensor *s) { filter2_ = s; }
-  void set_filtration_sensor(binary_sensor::BinarySensor *s) { filtration_ = s; }
-  void set_pump1_switch(BalboaSwitch *s) { pump1_ = s; }
-  void set_pump2_switch(BalboaSwitch *s) { pump2_ = s; }
-  void set_blower_switch(BalboaSwitch *s) { blower_ = s; }
-  void set_light_switch(BalboaSwitch *s) { light_ = s; }
-  void set_climate(BalboaClimate *c) { climate_ = c; }
-
-  void setup() override { balboa.begin(); }
-  void loop() override { balboa.loop(); }
-
-  void update() override {
-    if (water_temp_) water_temp_->publish_state(balboa.waterTemperature);
-    if (display_text_) display_text_->publish_state(balboa.LCD_display.c_str());
-    if (heater_) heater_->publish_state(balboa.displayHeater);
-    if (filter1_) filter1_->publish_state(balboa.displayFilter1);
-    if (filter2_) filter2_->publish_state(balboa.displayFilter2);
-    if (filtration_) filtration_->publish_state(balboa.displayFiltration);
-
-    if (pump1_) pump1_->publish_state(balboa.displayPump1);
-    if (pump2_) pump2_->publish_state(balboa.displayPump2);
-    if (blower_) blower_->publish_state(balboa.displayBlober);
-    if (light_) light_->publish_state(balboa.displayLight);
-
-    if (climate_) {
-      climate_->current_temperature = balboa.waterTemperature;
-      climate_->target_temperature = balboa.setTemperature;
-      climate_->mode = climate::CLIMATE_MODE_HEAT;
-      climate_->action = balboa.displayHeater ? climate::CLIMATE_ACTION_HEATING : climate::CLIMATE_ACTION_IDLE;
-      climate_->publish_state();
-    }
+  void set_pins(InternalGPIOPin *clk, InternalGPIOPin *read, InternalGPIOPin *write) {
+    this->clock_pin_ = clk;
+    this->read_pin_ = read;
+    this->write_pin_ = write;
   }
 
+  void set_water_temp_sensor(sensor::Sensor *s) { this->water_temp_ = s; }
+  void set_display_text_sensor(text_sensor::TextSensor *s) { this->display_text_ = s; }
+  void set_heater_sensor(binary_sensor::BinarySensor *s) { this->heater_ = s; }
+  void set_filter1_sensor(binary_sensor::BinarySensor *s) { this->filter1_ = s; }
+  void set_filter2_sensor(binary_sensor::BinarySensor *s) { this->filter2_ = s; }
+  void set_filtration_sensor(binary_sensor::BinarySensor *s) { this->filtration_ = s; }
+  void set_pump1_switch(BalboaSwitch *s) { this->pump1_ = s; }
+  void set_pump2_switch(BalboaSwitch *s) { this->pump2_ = s; }
+  void set_blower_switch(BalboaSwitch *s) { this->blower_ = s; }
+  void set_light_switch(BalboaSwitch *s) { this->light_ = s; }
+  void set_climate(BalboaClimate *c) { this->climate_ = c; }
+
+  void setup() override;
+  void loop() override;
+  void update() override;
+  void dump_config() override;
+
+  void set_target_temperature(float temp);
+  void queue_command(uint8_t cmd_type);
+
  protected:
+  static void IRAM_ATTR gpio_intr(BalboaGSComponent *arg);
+  void decode_display_data();
+  char lookup_lcd_character(uint8_t segment_bits);
+
+  InternalGPIOPin *clock_pin_{nullptr};
+  InternalGPIOPin *read_pin_{nullptr};
+  InternalGPIOPin *write_pin_{nullptr};
+
+  ISRInternalGPIOPin clock_isr_;
+  ISRInternalGPIOPin read_isr_;
+  ISRInternalGPIOPin write_isr_;
+
+  volatile uint8_t display_data_buffer_[DISPLAY_DATA_BUFFER_SIZE]{0};
+  volatile uint32_t clock_interrupt_time_{0};
+  volatile int clock_bit_counter_{0};
+  volatile uint8_t data_index_{0};
+  volatile bool display_data_buffer_ready_{false};
+  volatile bool display_data_buffer_overflow_{false};
+
+  volatile bool write_display_data_{false};
+  volatile bool write_mode_{false};
+  volatile bool write_temp_up_{false};
+  volatile bool write_temp_down_{false};
+  volatile bool write_light_{false};
+  volatile bool write_pump1_{false};
+  volatile bool write_pump2_{false};
+  volatile bool write_blower_{false};
+
+  float water_temperature_{NAN};
+  float set_temperature_{NAN};
+  char lcd_display_[5]{"----"};
+
+  bool display_button_{false};
+  bool display_filter1_{false};
+  bool display_filter2_{false};
+  bool display_filtration_{false};
+  bool display_heater_{false};
+  bool display_pump1_{false};
+  bool display_pump2_{false};
+  bool display_blower_{false};
+  bool display_light_{false};
+
+  int update_temp_direction_{0};
+  int update_temp_button_presses_{0};
+  uint32_t button_press_timer_prev_ms_{0};
+
   sensor::Sensor *water_temp_{nullptr};
   text_sensor::TextSensor *display_text_{nullptr};
   binary_sensor::BinarySensor *heater_{nullptr}, *filter1_{nullptr}, *filter2_{nullptr}, *filtration_{nullptr};
   BalboaSwitch *pump1_{nullptr}, *pump2_{nullptr}, *blower_{nullptr}, *light_{nullptr};
   BalboaClimate *climate_{nullptr};
 };
-
-inline void BalboaSwitch::write_state(bool state) {
-  if (!parent_) return;
-  parent_->balboa.writeDisplayData = true;
-  if (type_ == 1) parent_->balboa.writePump1 = true;
-  if (type_ == 2) parent_->balboa.writePump2 = true;
-  if (type_ == 3) parent_->balboa.writeBlober = true;
-  if (type_ == 4) parent_->balboa.writeLight = true;
-}
-
-inline void BalboaButton::press_action() {
-  if (!parent_) return;
-  parent_->balboa.writeDisplayData = true;
-  parent_->balboa.writeMode = true;
-}
-
-inline void BalboaClimate::control(const climate::ClimateCall &call) {
-  if (call.get_target_temperature().has_value() && parent_) {
-    float target = *call.get_target_temperature();
-    parent_->balboa.updateTemperature(target);
-    this->target_temperature = target;
-    this->publish_state();
-  }
-}
 
 }  // namespace balboa_gs
 }  // namespace esphome
