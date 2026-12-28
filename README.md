@@ -70,7 +70,7 @@ wifi:
 external_components:
   - source:
       type: git
-      url: https://github.com
+      url: https://github.com/ggtimtom/esphome-balboa-gs523dz
       ref: main
     components: [ balboa_gs ]
 
