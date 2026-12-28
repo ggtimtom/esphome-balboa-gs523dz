@@ -1,0 +1,72 @@
+name: ESPHome CI Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        platform: [esp32-arduino, esp32-idf, esp8266]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ESPHome
+        run: pip install esphome
+
+      - name: Generate test YAML
+        run: |
+          cat << 'EOF' > test.yaml
+          esphome:
+            name: test-balboa
+
+          external_components:
+            - source:
+                type: local
+                path: components
+
+          balboa_gs:
+            clock_pin: ${{ matrix.platform == 'esp8266' && 'GPIO5' || 'GPIO18' }}
+            read_pin: ${{ matrix.platform == 'esp8266' && 'GPIO4' || 'GPIO19' }}
+            write_pin: ${{ matrix.platform == 'esp8266' && 'GPIO15' || 'GPIO21' }}
+            water_temperature:
+              name: "Water Temp"
+            display_text:
+              name: "Display"
+            heater:
+              name: "Heater"
+            pump1:
+              name: "Pump 1"
+            pump2:
+              name: "Pump 2"
+            blower:
+              name: "Blower"
+            light:
+              name: "Light"
+            mode_button:
+              name: "Mode"
+            thermostat:
+              name: "Thermostat"
+          EOF
+
+          if [ "${{ matrix.platform }}" = "esp32-arduino" ]; then
+            printf "\nesp32:\n  board: esp32dev\n  framework:\n    type: arduino\n" >> test.yaml
+          elif [ "${{ matrix.platform }}" = "esp32-idf" ]; then
+            printf "\nesp32:\n  board: esp32dev\n  framework:\n    type: esp-idf\n" >> test.yaml
+          else
+            printf "\nesp8266:\n  board: d1_mini\n" >> test.yaml
+          fi
+
+      - name: Compile ESPHome firmware
+        run: esphome compile test.yaml
+
