@@ -1,65 +1,163 @@
-# -Balboa-GS523DZ-with-panel-VL801D-DeluxeSerie-MQTT
- Balboa-GS523SZ с панелью VL801D (DeluxeSerie)
+# ESPHome Balboa GS523DZ / VL801D Component
 
-<img src="https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/blob/main/src/img/balboa_GS523DZ-VL810D.jpg" width="400"> <img src="https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/blob/main/src/img/VL801D-balboa-panel-spa-studio-WEB_ex.jpg" width="400">
-## RJ45 pins
-<img src="https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/blob/main/src/img/RJ45.png" width="200">
+[![ESPHome CI Build](https://github.com)](https://github.com)
 
-| PIN           | Description             | 
-| ------------- | ------------------------|
-| PIN 1         | Functionality unclear!  |
-| PIN 2         | Functionality unclear!  |
-| PIN 3         | Button data             |  
-| PIN 4         | GND                     |
-| PIN 5         | Display data            | 
-| PIN 6         | Clock                   |
-| PIN 7         | 5 VDC                   |  
-| PIN 8         | Floating output         |
+Native **ESPHome** external component for interfacing with **Balboa GS523DZ** (and compatible GS5xxSZ) spa controllers equipped with the **VL801D Deluxe Series** control panel.
 
-##PIN 6 (Yellow - clock), PIN 5 (Blue - display data), PIN 3 (Pink - button data)
+Supports **ESP32** (`esp-idf` & `arduino` frameworks) and **ESP8266**, exposing water temperature, a native Home Assistant `climate` thermostat, display text, status indicators, raw protocol bits, and button controls.
 
-<img src="https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/blob/main/src/img/DATA-1.jpg" width="800"> 
-<img src="https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/blob/main/src/img/DATA-2.jpg" width="800"> 
+---
 
-#### Conclusion
+## ⚠️ Important Safety & Liability Disclaimer
 
-- The clock is pulsing 7 times for each chunck of display data, totaly 71 bits and 4 times for button data. A complete cycle 75 pulses. <br />
-- Totaly of 6 display data chunks in each cycle <br />
-- Each cycle is repeted every 10 ms <br />
-- One total cycle duration 3.54 ms
-- Bit duration for display data is 23.75 microseconds for display data <br />
-- Bit duration for button data is 71.5 microseconds <br />
-- 
-#### Display Data
+**USE AT YOUR OWN RISK!**
 
-Display shows **29.5C** - How does that translates into the bitstream? The first 4 chunks is coded in BCD to 7 segment LCD (see reference) but only with 7 bits sinse the LSB always is (0). <br />
-2 = 1101101(0) = (Chunk 1) <br />
-9 = 1110011(0) = (Chunk 2) <br />
-5 = 1011011(0) = (Chunk 3) <br />
-C = 1001110(0) = (Chunk 4) <br />
+This project provides experimental custom software and hardware documentation for interfacing with Balboa spa controllers. It is **not** an official product and is **not** affiliated with, endorsed, or supported by Balboa Water Group.
 
-| Chunk 4 - bit(0-7) | Chunk 3 - bit(7-14) | Chunk 2 - bit(14-21) | Chunk 4 - bit(21-28) | Chunk 5 - bit(29-71) | 
-| ------------------ | ------------------- | ------------------   | -------------------- | -------------------- |                     
-| LCD segment 1      |  LCD segment 2      |   LCD Segment 3      |   LCD segment 4      | 29 - Button down/up  |                    
-|                    |                     |                      |                      |                      |       
-|                    |                     |                      |                      |                      | 
-|                    |                     |                      |                      | 59 - Standard mode   | 
-|                    |                     |                      |                      |                      |  
-|                    |                     |                      |                      |                      |   
-|                    |                     |                      |                      |                      | 
-<img src="https://github.com/MagnusPer/Balboa-GS510SZ/blob/main/extras/docs/Balboa_GS_Interface.jpg" width="1000">
-## PCB fabrication
+* **High Voltage & Water Hazard:** Hot tubs and spas operate with dangerous mains voltages (230V / 400V) in close proximity to water. Improper wiring, faulty isolation, or hardware modifications can cause **electric shock, fire, severe injury, or death**.
+* **Disconnect Power:** Always completely disconnect the spa from the main power supply (breaker off) before opening the control box or connecting/disconnecting any cables.
+* **No Warranty / No Liability:** The software, schematics, and documentation in this repository are provided **"AS IS"**, without warranty of any kind, express or implied. The author(s) assume **no responsibility or liability** for any damage to your spa controller, voided manufacturer warranties, property damage, personal injury, or data loss resulting from the use of this code or hardware instructions.
+* **3.3V vs. 5V Logic Level Warning:** The Balboa RJ45 panel port operates at **5V logic levels**, whereas ESP32 and ESP8266 GPIO pins are only **3.3V tolerant**. You **must** use a bidirectional 5V ↔ 3.3V logic level shifter between the spa controller and your microcontroller.
 
-<img src="(https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/blob/main/extras/PCB%20layout/PCB_3D_view.jpg" width="303"> <img src="(https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/blob/main/extras/PCB%20layout/PCB_2D_view.jpg)" width="400">
+---
 
-Gerber files located here: [PCB Balboa-GS510SZ](https://github.com/Shuraxxx/-Balboa-GS523SZ-with-panel-VL801D-DeluxeSerie-/tree/main/extras/PCB%20layout )
+## 🔌 Hardware Wiring (RJ45 Pinout)
 
-## References of great help!
-- https://github.com/NickB1/OpenSpa/blob/master/documents/Balboa/Balboa_Display_Measurements.pdf
-- https://www.olivierhill.ca/archives/72-The-Internet-of-Spas.html
-- https://create.arduino.cc/projecthub/meljr/7-segment-led-displays-102-using-a-shift-register-6b6976
+The controller communicates with the VL801D panel via an 8-pin RJ45 connector:
 
-## Other Balboa projects 
-- GL2000 Series https://github.com/netmindz/balboa_GL_ML_spa_control
-- BP Series https://github.com/ccutrer/balboa_worldwide_app
-- https://github.com/MagnusPer/Balboa-GS510SZ/
+| RJ45 Pin | Signal | Level | Connection to ESP32 (via Level Shifter!) |
+| :--- | :--- | :--- | :--- |
+| **1** | Unclear / Reserved | — | Do not connect |
+| **2** | Unclear / Reserved | — | Do not connect |
+| **3** | **Button Data** | 5V | Level Shifter → `write_pin` (e.g. `GPIO21`) |
+| **4** | **GND** | 0V | Common **GND** (Balboa + Level Shifter + ESP32) |
+| **5** | **Display Data** | 5V | Level Shifter → `read_pin` (e.g. `GPIO19`) |
+| **6** | **Clock** | 5V | Level Shifter → `clock_pin` (e.g. `GPIO18`) |
+| **7** | **+5V DC** | 5V | Level Shifter `HV` (5V side) |
+| **8** | Floating | — | Do not connect |
+
+> **Note:** Connect `LV` on your level shifter to the **3.3V** pin of your ESP32 and ensure a solid common **GND** connection across all components.
+
+---
+
+## 📦 ESPHome Configuration Example
+
+Add this component directly from GitHub using `external_components`:
+
+```yaml
+esphome:
+  name: balboa-whirlpool
+  friendly_name: Balboa Whirlpool
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "YOUR_API_ENCRYPTION_KEY"
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com
+      ref: main
+    components: [ balboa_gs ]
+
+balboa_gs:
+  clock_pin: GPIO18
+  read_pin: GPIO19
+  write_pin: GPIO21
+
+  # Sensors & Text Displays
+  water_temperature:
+    name: "SPA WaterTemp"
+  display_text:
+    name: "SPA Display"
+  heating_mode_text:
+    name: "SPA HeatingMode"
+  filter_text:
+    name: "SPA Filter"
+  ampm_text:
+    name: "SPA AMPM"
+  raw_bits:
+    name: "SPA Raw Bits"
+
+  # Binary Status Sensors
+  heater:
+    name: "SPA Heater"
+  heat_icon:
+    name: "SPA Heat Icon"
+  filter:
+    name: "SPA Filter Icon"
+  filter1:
+    name: "SPA Filter 1"
+  filter2:
+    name: "SPA Filter 2"
+  filtration:
+    name: "SPA Filtration"
+  display_backlight:
+    name: "SPA Display Backlight"
+  standard_mode:
+    name: "SPA Standard Mode"
+  eco_mode:
+    name: "SPA Eco Mode"
+
+  # Switches
+  pump1:
+    name: "SPA Pump 1"
+  pump2:
+    name: "SPA Pump 2"
+  blower:
+    name: "SPA Blower"
+  light:
+    name: "SPA Light"
+
+  # Direct Panel Buttons
+  time_button:
+    name: "SPA Time"
+  temp_up_button:
+    name: "SPA Temp Up"
+  temp_down_button:
+    name: "SPA Temp Down"
+  mode_button:
+    name: "SPA Mode"
+  blower_button:
+    name: "SPA Blower Toggle"
+  light_button:
+    name: "SPA Light Toggle"
+  pump1_button:
+    name: "SPA Pump 1 Toggle"
+  pump2_button:
+    name: "SPA Pump 2 Toggle"
+
+  # Home Assistant Climate Thermostat
+  thermostat:
+    name: "SPA Thermostat"
+```
+
+---
+
+## 🛠️ Protocol Notes & Limitations
+
+* **Temperature Adjustment:** The Balboa GS bus does not accept direct numeric target temperatures. When changing the target temperature via the `thermostat` entity, the component calculates the difference in `0.5 °C` steps and asynchronously simulates the required number of `Temp Up` / `Temp Down` button presses (with a `500 ms` interval).
+* **Light State:** The VL801D display stream does not broadcast a dedicated status bit for the spa light. The `light` switch tracks an internal toggle state whenever triggered via ESPHome.
+
+---
+
+## 🙏 Credits & Acknowledgements
+
+This ESPHome component is based on the reverse-engineering and protocol analysis work of:
+* [Shuraxxx/-Balboa-GS523DZ-with-panel-VL801D-DeluxeSerie--MQTT](https://github.com/Shuraxxx/-Balboa-GS523DZ-with-panel-VL801D-DeluxeSerie--MQTT)
+* [MagnusPer/Balboa-GS510SZ](https://github.com/MagnusPer/Balboa-GS510SZ)
+* [NickB1/OpenSpa](https://github.com/NickB1/OpenSpa)
