@@ -23,16 +23,34 @@ CONF_READ_PIN = "read_pin"
 CONF_WRITE_PIN = "write_pin"
 CONF_WATER_TEMP = "water_temperature"
 CONF_DISPLAY_TEXT = "display_text"
+CONF_RAW_BITS = "raw_bits"
 CONF_HEATER = "heater"
+CONF_HEAT_ICON = "heat_icon"
+CONF_FILTER = "filter"
 CONF_FILTER1 = "filter1"
 CONF_FILTER2 = "filter2"
 CONF_FILTRATION = "filtration"
+CONF_DISPLAY_LIGHT = "display_backlight"
+CONF_STANDARD_MODE = "standard_mode"
+CONF_ECO_MODE = "eco_mode"
 CONF_PUMP1 = "pump1"
 CONF_PUMP2 = "pump2"
 CONF_BLOWER = "blower"
 CONF_LIGHT = "light"
 CONF_MODE_BUTTON = "mode_button"
 CONF_CLIMATE = "thermostat"
+
+BINARY_SENSOR_KEYS = [
+    CONF_HEATER,
+    CONF_HEAT_ICON,
+    CONF_FILTER,
+    CONF_FILTER1,
+    CONF_FILTER2,
+    CONF_FILTRATION,
+    CONF_DISPLAY_LIGHT,
+    CONF_STANDARD_MODE,
+    CONF_ECO_MODE,
+]
 
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(BalboaGSComponent),
@@ -46,10 +64,8 @@ CONFIG_SCHEMA = cv.Schema({
         state_class=STATE_CLASS_MEASUREMENT,
     ),
     cv.Optional(CONF_DISPLAY_TEXT): text_sensor.text_sensor_schema(),
-    cv.Optional(CONF_HEATER): binary_sensor.binary_sensor_schema(),
-    cv.Optional(CONF_FILTER1): binary_sensor.binary_sensor_schema(),
-    cv.Optional(CONF_FILTER2): binary_sensor.binary_sensor_schema(),
-    cv.Optional(CONF_FILTRATION): binary_sensor.binary_sensor_schema(),
+    cv.Optional(CONF_RAW_BITS): text_sensor.text_sensor_schema(),
+    **{cv.Optional(k): binary_sensor.binary_sensor_schema() for k in BINARY_SENSOR_KEYS},
     cv.Optional(CONF_PUMP1): switch.switch_schema(BalboaSwitch),
     cv.Optional(CONF_PUMP2): switch.switch_schema(BalboaSwitch),
     cv.Optional(CONF_BLOWER): switch.switch_schema(BalboaSwitch),
@@ -75,7 +91,11 @@ async def to_code(config):
         txt = await text_sensor.new_text_sensor(config[CONF_DISPLAY_TEXT])
         cg.add(var.set_display_text_sensor(txt))
 
-    for key in [CONF_HEATER, CONF_FILTER1, CONF_FILTER2, CONF_FILTRATION]:
+    if CONF_RAW_BITS in config:
+        raw = await text_sensor.new_text_sensor(config[CONF_RAW_BITS])
+        cg.add(var.set_raw_bits_sensor(raw))
+
+    for key in BINARY_SENSOR_KEYS:
         if key in config:
             bin_s = await binary_sensor.new_binary_sensor(config[key])
             cg.add(getattr(var, f"set_{key}_sensor")(bin_s))
