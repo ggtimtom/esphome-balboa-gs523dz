@@ -81,7 +81,7 @@ class BalboaGSComponent : public PollingComponent {
   void set_filter1_sensor(binary_sensor::BinarySensor *s) { this->filter1_ = s; }
   void set_filter2_sensor(binary_sensor::BinarySensor *s) { this->filter2_ = s; }
   void set_filtration_sensor(binary_sensor::BinarySensor *s) { this->filtration_ = s; }
-  void set_display_backlight_sensor(binary_sensor::BinarySensor *s) { this->display_backlight_ = s; }
+  void set_display_backlight_sensor(binary_sensor::BinarySensor *s) { this->display_backlight_sensor_ = s; }
   void set_standard_mode_sensor(binary_sensor::BinarySensor *s) { this->standard_mode_ = s; }
   void set_eco_mode_sensor(binary_sensor::BinarySensor *s) { this->eco_mode_ = s; }
 
@@ -162,7 +162,7 @@ class BalboaGSComponent : public PollingComponent {
   binary_sensor::BinarySensor *filter1_{nullptr};
   binary_sensor::BinarySensor *filter2_{nullptr};
   binary_sensor::BinarySensor *filtration_{nullptr};
-  binary_sensor::BinarySensor *display_backlight_{nullptr};
+  binary_sensor::BinarySensor *display_backlight_sensor_{nullptr};
   binary_sensor::BinarySensor *standard_mode_{nullptr};
   binary_sensor::BinarySensor *eco_mode_{nullptr};
 
