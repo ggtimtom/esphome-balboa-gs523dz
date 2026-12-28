@@ -50,7 +50,7 @@ class BalboaClimate : public climate::Climate, public Component {
   void set_parent(BalboaGSComponent *parent) { this->parent_ = parent; }
   climate::ClimateTraits traits() override {
     auto traits = climate::ClimateTraits();
-    traits.set_supports_current_temperature(true);
+    traits.add_feature_flags(climate::CLIMATE_SUPPORTS_CURRENT_TEMPERATURE);
     traits.set_visual_min_temperature(15.0f);
     traits.set_visual_max_temperature(40.0f);
     traits.set_visual_temperature_step(0.5f);
