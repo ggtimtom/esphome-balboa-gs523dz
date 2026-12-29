@@ -11,6 +11,7 @@
 #include "esphome/components/switch/switch.h"
 #include "esphome/components/button/button.h"
 #include "esphome/components/climate/climate.h"
+#include "esphome/components/select/select.h"
 
 namespace esphome {
 namespace balboa_gs {
@@ -20,8 +21,18 @@ static const uint8_t DISPLAY_DATA_BITS = 71;
 static const uint8_t TOTAL_DATA_BITS = 75;
 static const uint32_t DURATION_NEW_CYCLE_US = 5000;
 static const uint32_t BUTTON_PRESS_TIMER_MS = 500;
-
 class BalboaGSComponent;
+
+class BalboaSelect : public select::Select {
+ public:
+  void set_parent(BalboaGSComponent *parent) { this->parent_ = parent; }
+  void control(const std::string &value) override;
+
+ protected:
+  BalboaGSComponent *parent_{nullptr};
+};
+
+
 
 class BalboaSwitch : public switch_::Switch {
  public:
@@ -73,8 +84,10 @@ class BalboaGSComponent : public PollingComponent {
     this->clock_pin_ = clk;
     this->read_pin_ = read;
     this->write_pin_ = write;
+    
   }
-
+  void set_heating_mode_select(BalboaSelect *s) { this->heating_mode_select_ = s; }
+  void set_heating_mode(const std::string &mode);
   void set_water_temp_sensor(sensor::Sensor *s) { this->water_temp_ = s; }
   void set_display_text_sensor(text_sensor::TextSensor *s) { this->display_text_ = s; }
   void set_raw_bits_sensor(text_sensor::TextSensor *s) { this->raw_bits_ = s; }
@@ -113,6 +126,7 @@ class BalboaGSComponent : public PollingComponent {
   static void IRAM_ATTR gpio_intr(BalboaGSComponent *arg);
   void decode_display_data();
   char lookup_lcd_character(uint8_t segment_bits);
+  BalboaSelect *heating_mode_select_{nullptr};
 
   InternalGPIOPin *clock_pin_{nullptr};
   InternalGPIOPin *read_pin_{nullptr};
