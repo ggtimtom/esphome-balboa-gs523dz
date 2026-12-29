@@ -52,7 +52,20 @@ void BalboaGSComponent::loop() {
         this->write_temp_down_ = true;
       }
       this->update_temp_button_presses_--;
+     }
+  } else if (this->update_heating_mode_ > 0) {
+    uint32_t ms = millis();
+    if (ms - this->heating_mode_timer_prev_ms_ >= BUTTON_PRESS_TIMER_MS) {
+      this->heating_mode_timer_prev_ms_ = ms;
+      this->write_display_data_ = true;
+      if (this->update_heating_mode_ == 2) {
+        this->write_temp_up_ = true;
+      } else if (this->update_heating_mode_ == 1) {
+        this->write_mode_ = true;
+      }
+      this->update_heating_mode_--;
     }
+    
   }
 }
 
@@ -174,7 +187,8 @@ void BalboaGSComponent::queue_command(uint8_t cmd_type) {
       this->write_light_ = true;
       break;
     case 5:
-      this->write_mode_ = true;
+      this->update_heating_mode_ = 2;
+      this->heating_mode_timer_prev_ms_ = 0;
       break;
     case 6:
       this->write_temp_up_ = true;
