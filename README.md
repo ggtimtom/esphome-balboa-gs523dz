@@ -134,7 +134,7 @@ balboa_gs:
 ## 🛠️ Protocol Notes & Limitations
 
 * **Temperature Adjustment:** The Balboa GS bus does not accept direct numeric target temperatures. When changing the target temperature via the `thermostat` entity, the component calculates the difference in `0.5 °C` steps and asynchronously simulates the required number of `Temp Up` / `Temp Down` button presses (with a `500 ms` interval).
-* **Light State:** The VL801D display stream does not broadcast a dedicated status bit for the spa light. The `light` switch tracks an internal toggle state whenever triggered via ESPHome.
+
 
 ---
 
