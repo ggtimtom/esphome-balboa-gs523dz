@@ -40,7 +40,9 @@ jobs:
             clock_pin: ${{ matrix.platform == 'esp8266' && 'GPIO5' || 'GPIO18' }}
             read_pin: ${{ matrix.platform == 'esp8266' && 'GPIO4' || 'GPIO19' }}
             write_pin: ${{ matrix.platform == 'esp8266' && 'GPIO15' || 'GPIO21' }}
-            water_temperature:
+          heating_mode_select:
+              name: "SPA Heating Mode"  
+          water_temperature:
               name: "Water Temp"
             display_text:
               name: "Display"
