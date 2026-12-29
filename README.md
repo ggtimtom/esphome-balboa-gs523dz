@@ -76,9 +76,9 @@ external_components:
     components: [ balboa_gs ]
 
 balboa_gs:
-  clock_pin: GPIO18
-  read_pin: GPIO19
-  write_pin: GPIO21
+  clock_pin: GPIO13
+  read_pin: GPIO14
+  write_pin: GPIO27
 
   # Sensors & Text Displays
   water_temperature:
