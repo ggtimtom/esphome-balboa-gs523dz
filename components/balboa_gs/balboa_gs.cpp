@@ -34,6 +34,11 @@ void BalboaGSComponent::loop() {
   if (this->display_data_buffer_ready_) {
     this->decode_display_data();
     this->display_data_buffer_ready_ = false;
+    if (!this->initial_set_temp_queried_ && std::isnan(this->set_temperature_)) {
+      this->initial_set_temp_queried_ = true;
+      this->write_display_data_ = true;
+      this->write_temp_up_ = true;
+    }
   }
 
   if (this->update_temp_button_presses_ > 0) {
