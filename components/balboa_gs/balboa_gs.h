@@ -138,6 +138,7 @@ class BalboaGSComponent : public PollingComponent {
   volatile bool write_pump2_{false};
   volatile bool write_blower_{false};
   volatile bool write_time_{false};
+  volatile uint8_t tx_hold_cycles_{0};
 
   float water_temperature_{NAN};
   float set_temperature_{NAN};
