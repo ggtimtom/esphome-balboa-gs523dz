@@ -58,9 +58,9 @@ void BalboaGSComponent::loop() {
     if (ms - this->heating_mode_timer_prev_ms_ >= BUTTON_PRESS_TIMER_MS) {
       this->heating_mode_timer_prev_ms_ = ms;
       this->write_display_data_ = true;
-      if (this->update_heating_mode_ == 2) {
+      if (this->update_heating_mode_ % 2 == 0) {
         this->write_temp_up_ = true;
-      } else if (this->update_heating_mode_ == 1) {
+      } else {
         this->write_mode_ = true;
       }
       this->update_heating_mode_--;
@@ -80,6 +80,12 @@ void BalboaGSComponent::update() {
     this->raw_bits_->publish_state(this->raw_status_bits_);
   }
   if (this->heating_mode_text_ != nullptr) {
+    if (this->heating_mode_select_ != nullptr) {
+         std::string current_mode = this->display_standard_mode_ ? "Standard" : (this->display_eco_mode_ ? "Eco" : "Sleep");
+         if (this->heating_mode_select_->state != current_mode) {
+              this->heating_mode_select_->publish_state(current_mode);
+         }
+    }
     if (this->display_standard_mode_) {
       this->heating_mode_text_->publish_state("Standard");
     } else if (this->display_eco_mode_) {
@@ -306,5 +312,22 @@ void BalboaClimate::control(const climate::ClimateCall &call) {
     publish_state();
   }
 }
+
+void BalboaGSComponent::set_heating_mode(const std::string &mode) {
+  int current = this->display_standard_mode_ ? 0 : (this->display_eco_mode_ ? 1 : 2);
+  int target = (mode == "Standard") ? 0 : ((mode == "Eco") ? 1 : 2);
+  int steps = (target - current + 3) % 3;
+  if (steps == 0) return;
+  this->update_heating_mode_ = steps * 2;
+  this->heating_mode_timer_prev_ms_ = 0;
+}
+
+void BalboaSelect::control(const std::string &value) {
+  if (this->parent_ != nullptr) {
+    this->parent_->set_heating_mode(value);
+    this->publish_state(value);
+  }
+}
 }  // namespace balboa_gs
 }  // namespace esphome
+
