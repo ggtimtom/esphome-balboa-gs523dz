@@ -162,6 +162,7 @@ class BalboaGSComponent : public PollingComponent {
   bool display_eco_mode_{false};
   bool display_pm_{false};
   bool display_am_{false};
+  bool initial_set_temp_queried_{false};
 
   int update_temp_direction_{0};
   int update_temp_button_presses_{0};
