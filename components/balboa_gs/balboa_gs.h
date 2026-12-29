@@ -164,6 +164,9 @@ class BalboaGSComponent : public PollingComponent {
   bool display_am_{false};
   bool initial_set_temp_queried_{false};
 
+  int update_heating_mode_{0};
+  uint32_t heating_mode_timer_prev_ms_{0};
+
   int update_temp_direction_{0};
   int update_temp_button_presses_{0};
   uint32_t button_press_timer_prev_ms_{0};
