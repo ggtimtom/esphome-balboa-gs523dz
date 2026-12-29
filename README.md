@@ -30,11 +30,11 @@ The controller communicates with the VL801D panel via an 8-pin RJ45 connector:
 | :--- | :--- | :--- | :--- |
 | **1** | Unclear / Reserved | — | Do not connect |
 | **2** | Unclear / Reserved | — | Do not connect |
-| **3** | **Button Data** | 5V | Level Shifter → `write_pin` (e.g. `GPIO21`) |
+| **3** | **Button Data** | 5V | Level Shifter → `write_pin` (e.g. `GPIO27`) |
 | **4** | **GND** | 0V | Common **GND** (Balboa + Level Shifter + ESP32) |
-| **5** | **Display Data** | 5V | Level Shifter → `read_pin` (e.g. `GPIO19`) |
-| **6** | **Clock** | 5V | Level Shifter → `clock_pin` (e.g. `GPIO18`) |
-| **7** | **+5V DC** | 5V | Level Shifter `HV` (5V side) |
+| **5** | **Display Data** | 5V | Level Shifter → `read_pin` (e.g. `GPIO14`) |
+| **6** | **Clock** | 5V | Level Shifter → `clock_pin` (e.g. `GPIO13`) |
+| **7** | **+5V DC** | 5V | `HV` (5V side) |
 | **8** | Floating | — | Do not connect |
 
 > **Note:** Connect `LV` on your level shifter to the **3.3V** pin of your ESP32 and ensure a solid common **GND** connection across all components.
