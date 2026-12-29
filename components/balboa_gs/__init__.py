@@ -152,6 +152,7 @@ async def to_code(config):
         cg.add(var.set_climate(clim))
 
     if CONF_HEATING_MODE_SELECT in config:
+        cg.add_define("USE_SELECT")
         sel = await select.new_select(
             config[CONF_HEATING_MODE_SELECT],
             options=["Standard", "Eco", "Sleep"],
