@@ -43,6 +43,9 @@ The controller communicates with the VL801D panel via an 8-pin RJ45 connector:
 
 ## 📦 ESPHome Configuration Example
 
+<img width="522" height="808" alt="image" src="https://github.com/user-attachments/assets/1fc94865-adab-4896-b361-ae4b713e2c65" />
+
+
 Add this component directly from GitHub using `external_components`:
 
 ```yaml
@@ -74,13 +77,15 @@ external_components:
       url: https://github.com/ggtimtom/esphome-balboa-gs523dz
       ref: main
     components: [ balboa_gs ]
+    refresh: 0s
 
 balboa_gs:
+  # GPIO-Pins am ESP32 (hinter dem 5V <-> 3.3V Level-Shifter!)
   clock_pin: GPIO13
   read_pin: GPIO14
   write_pin: GPIO27
 
-  # Sensors & Text Displays
+  # --- Sensoren & Text-Anzeigen (für dein Balboa.png Dashboard) ---
   water_temperature:
     name: "SPA WaterTemp"
   display_text:
@@ -94,57 +99,34 @@ balboa_gs:
   raw_bits:
     name: "SPA Raw Bits"
 
-  # Binary Status Sensors
+  # --- Status-Anzeigen (leuchtende Tastenrahmen & Heizung) ---
   heater:
     name: "SPA Heater"
-  heat_icon:
-    name: "SPA Heat Icon"
-  filter:
-    name: "SPA Filter Icon"
-  filter1:
-    name: "SPA Filter 1"
-  filter2:
-    name: "SPA Filter 2"
-  filtration:
-    name: "SPA Filtration"
-  display_backlight:
-    name: "SPA Display Backlight"
-  standard_mode:
-    name: "SPA Standard Mode"
-  eco_mode:
-    name: "SPA Eco Mode"
-
-  # Switches
   pump1:
-    name: "SPA Pump 1"
+    name: "SPA Pump1"
   pump2:
-    name: "SPA Pump 2"
+    name: "SPA Pump2"
   blower:
-    name: "SPA Blower"
+    name: "SPA Blober"
   light:
-    name: "SPA Light"
+    name: "SPA Lights"
 
-  # Direct Panel Buttons
+  # --- Die 8 Tasten auf deinem Balboa.png Panel ---
   time_button:
-    name: "SPA Time"
+    name: "SPA Time Toggle"
   temp_up_button:
-    name: "SPA Temp Up"
+    name: "SPA TempUp Toggle"
   temp_down_button:
-    name: "SPA Temp Down"
+    name: "SPA TempDown Toggle"
   mode_button:
-    name: "SPA Mode"
-  blower_button:
-    name: "SPA Blower Toggle"
-  light_button:
-    name: "SPA Light Toggle"
-  pump1_button:
-    name: "SPA Pump 1 Toggle"
-  pump2_button:
-    name: "SPA Pump 2 Toggle"
-
-  # Home Assistant Climate Thermostat
+    name: "SPA ModeProg Toggle"
+    
+  heating_mode_select:
+    name: "SPA Heating Mode"
+  # --- Zusätzlich: Echtes Thermostat für Home Assistant ---
   thermostat:
     name: "SPA Thermostat"
+
 ```
 
 ---
