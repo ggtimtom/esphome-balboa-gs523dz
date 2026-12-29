@@ -152,9 +152,11 @@ void BalboaGSComponent::update() {
     if (!std::isnan(this->set_temperature_)) {
       this->climate_->target_temperature = this->set_temperature_;
     }
-    this->climate_->mode = climate::CLIMATE_MODE_HEAT;
+    this->climate_->mode =
+        this->display_heater_ ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_OFF;
     this->climate_->action =
         this->display_heater_ ? climate::CLIMATE_ACTION_HEATING : climate::CLIMATE_ACTION_IDLE;
+
     this->climate_->publish_state();
   }
 }
