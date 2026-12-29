@@ -69,7 +69,7 @@ class BalboaClimate : public climate::Climate, public Component {
     traits.set_visual_min_temperature(15.0f);
     traits.set_visual_max_temperature(40.0f);
     traits.set_visual_temperature_step(0.5f);
-    traits.set_supported_modes({climate::CLIMATE_MODE_HEAT});
+    traits.set_supported_modes({climate::CLIMATE_MODE_OFF, climate::CLIMATE_MODE_HEAT});
     return traits;
   }
   void control(const climate::ClimateCall &call) override;
