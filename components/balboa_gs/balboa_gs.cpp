@@ -55,16 +55,13 @@ void BalboaGSComponent::loop() {
      }
    } else if (this->update_heating_mode_ > 0) {
     uint32_t ms = millis();
-    if (ms - this->heating_mode_timer_prev_ms_ >= BUTTON_PRESS_TIMER_MS) {
+    uint32_t wait_time = (this->update_heating_mode_ == 2) ? 4000 : BUTTON_PRESS_TIMER_MS;
+    if (ms - this->heating_mode_timer_prev_ms_ >= wait_time) {
       this->heating_mode_timer_prev_ms_ = ms;
       this->write_display_data_ = true;
-      if (this->update_heating_mode_ > 10) {
-        this->write_temp_up_ = true;
-        this->update_heating_mode_ -= 10;
-      } else {
-        this->write_mode_ = true;
-        this->update_heating_mode_--;
-      }
+      if (this->update_heating_mode_ % 2 == 0) this->write_temp_up_ = true;
+      else this->write_mode_ = true;
+      this->update_heating_mode_--;
     }
   }
 }
@@ -192,7 +189,7 @@ void BalboaGSComponent::queue_command(uint8_t cmd_type) {
       this->write_light_ = true;
       break;
     case 5:
-      this->update_heating_mode_ = 11;
+      this->update_heating_mode_ = 2;
       this->heating_mode_timer_prev_ms_ = 0;
       break;
     case 6:
@@ -317,7 +314,7 @@ void BalboaGSComponent::set_heating_mode(const std::string &mode) {
   int target = (mode == "Standard") ? 0 : ((mode == "Eco") ? 1 : 2);
   int steps = (target - current + 3) % 3;
   if (steps == 0) return;
-  this->update_heating_mode_ = 10 + steps;
+  this->update_heating_mode_ = steps * 2;
   this->heating_mode_timer_prev_ms_ = 0;
 }
 
