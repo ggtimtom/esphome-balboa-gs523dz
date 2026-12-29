@@ -15,7 +15,7 @@ void BalboaGSComponent::setup() {
   this->read_isr_ = this->read_pin_->to_isr();
   this->write_isr_ = this->write_pin_->to_isr();
 
-  this->clock_pin_->attach_interrupt(BalboaGSComponent::gpio_intr, this, gpio::INTERRUPT_RISING_EDGE);
+  this->clock_pin_->attach_interrupt(BalboaGSComponent::gpio_intr, this, gpio::INTERRUPT_ANY_EDGE);
 }
 
 void BalboaGSComponent::dump_config() {
@@ -67,7 +67,7 @@ void BalboaGSComponent::update() {
     } else if (this->display_eco_mode_) {
       this->heating_mode_text_->publish_state("Eco");
     } else {
-      this->heating_mode_text_->publish_state("");
+      this->heating_mode_text_->publish_state("Sleep");
     }
   }
   if (this->filter_text_ != nullptr) {
@@ -167,7 +167,6 @@ void BalboaGSComponent::queue_command(uint8_t cmd_type) {
       break;
     case 4:
       this->write_light_ = true;
-      this->display_light_ = !this->display_light_;
       break;
     case 5:
       this->write_mode_ = true;
@@ -187,180 +186,106 @@ void BalboaGSComponent::queue_command(uint8_t cmd_type) {
 }
 
 void IRAM_ATTR BalboaGSComponent::gpio_intr(BalboaGSComponent *arg) {
+  if (arg->display_data_buffer_ready_) return;
   uint32_t now = micros();
   if ((now - arg->clock_interrupt_time_) >= DURATION_NEW_CYCLE_US) {
-    arg->clock_bit_counter_ = 0;
     arg->data_index_ = 0;
+    arg->clock_bit_counter_ = 0;
   }
   arg->clock_interrupt_time_ = now;
-
-  if (arg->clock_bit_counter_ < DISPLAY_DATA_BITS) {
-    if (arg->data_index_ < DISPLAY_DATA_BUFFER_SIZE) {
-      arg->display_data_buffer_[arg->data_index_] = arg->read_isr_.digital_read() ? 1 : 0;
-      arg->data_index_++;
-    } else {
-      arg->display_data_buffer_overflow_ = true;
-    }
-
-    if (arg->clock_bit_counter_ == (DISPLAY_DATA_BITS - 1)) {
-      arg->display_data_buffer_ready_ = true;
-    }
-  } else if (arg->clock_bit_counter_ < TOTAL_DATA_BITS && arg->write_display_data_) {
-    uint8_t bit_pos = arg->clock_bit_counter_ - DISPLAY_DATA_BITS;
-    bool write_val = false;
-
-    if (arg->write_temp_up_ && (bit_pos == 0 || bit_pos == 2))
-      write_val = true;
-    else if (arg->write_temp_down_ && (bit_pos == 1 || bit_pos == 2))
-      write_val = true;
-    else if (arg->write_light_ && (bit_pos == 0 || bit_pos == 1))
-      write_val = true;
-    else if (arg->write_pump1_ && bit_pos == 0)
-      write_val = true;
-    else if (arg->write_pump2_ && bit_pos == 1)
-      write_val = true;
-    else if (arg->write_blower_ && bit_pos == 2)
-      write_val = true;
-    else if (arg->write_mode_ && bit_pos == 3)
-      write_val = true;
-    else if (arg->write_time_ && (bit_pos == 0 || bit_pos == 1 || bit_pos == 2))
-      write_val = true;
-
-    arg->write_isr_.digital_write(write_val);
-
-    if (arg->clock_bit_counter_ == (TOTAL_DATA_BITS - 1)) {
-      arg->write_isr_.digital_write(false);
-      arg->write_display_data_ = false;
-      arg->write_temp_up_ = false;
-      arg->write_temp_down_ = false;
-      arg->write_light_ = false;
-      arg->write_pump1_ = false;
-      arg->write_pump2_ = false;
-      arg->write_blower_ = false;
-      arg->write_mode_ = false;
-      arg->write_time_ = false;
+  if (!arg->clock_isr_.digital_read()) {
+    arg->write_isr_.digital_write(false);
+    return;
+  }
+  int cnt = arg->clock_bit_counter_;
+  if (arg->write_display_data_ && cnt >= 72 && cnt <= 75) {
+    bool out = (cnt == 72) || (cnt == 73 && (arg->write_temp_up_ || arg->write_temp_down_ || arg->write_blower_ || arg->write_time_)) ||
+               (cnt == 74 && (arg->write_temp_up_ || arg->write_temp_down_ || arg->write_light_ || arg->write_pump2_)) ||
+               (cnt == 75 && (arg->write_temp_down_ || arg->write_light_ || arg->write_pump1_ || arg->write_blower_));
+    arg->write_isr_.digital_write(out);
+    if (cnt == 75) {
+      arg->write_display_data_ = arg->write_mode_ = arg->write_temp_up_ = arg->write_temp_down_ = false;
+      arg->write_light_ = arg->write_pump1_ = arg->write_pump2_ = arg->write_blower_ = arg->write_time_ = false;
     }
   }
-
+  if (cnt <= DISPLAY_DATA_BITS) {
+    if (arg->data_index_ < DISPLAY_DATA_BUFFER_SIZE) arg->display_data_buffer_[arg->data_index_++] = arg->read_isr_.digital_read() ? 1 : 0;
+    else arg->display_data_buffer_overflow_ = true;
+  } else if (cnt == TOTAL_DATA_BITS) {
+    arg->display_data_buffer_ready_ = true;
+  }
   arg->clock_bit_counter_++;
 }
 
-char BalboaGSComponent::lookup_lcd_character(uint8_t seg) {
-  switch (seg) {
-    case 0b1111110: return '0';
-    case 0b0110000: return '1';
-    case 0b1101101: return '2';
-    case 0b1111001: return '3';
-    case 0b0110011: return '4';
-    case 0b1011011: return '5';
-    case 0b1011111: return '6';
-    case 0b1110000: return '7';
-    case 0b1111111: return '8';
-    case 0b1111011: return '9';
-    case 0b1110111: return 'A';
-    case 0b0011111: return 'B';
-    case 0b1001110: return 'C';
-    case 0b0111101: return 'D';
-    case 0b1001111: return 'E';
-    case 0b1000111: return 'F';
-    case 0b1011110: return 'G';
-    case 0b0110111: return 'H';
-    case 0b0000110: return 'I';
-    case 0b0111100: return 'J';
-    case 0b0001110: return 'L';
-    case 0b0010101: return 'N';
-    case 0b0011101: return 'O';
-    case 0b1100111: return 'P';
-    case 0b0000101: return 'R';
-    case 0b0001111: return 'T';
-    case 0b0111110: return 'U';
-    case 0b0111011: return 'Y';
-    case 0b0000001: return '-';
-    case 0b0000000: return ' ';
-    default: return '?';
+char BalboaGSComponent::lookup_lcd_character(uint8_t s) {
+  switch (s) {
+    case 0b0000000: return ' '; case 0b1111110: return '0'; case 0b0110000: return '1';
+    case 0b1101101: return '2'; case 0b1111001: return '3'; case 0b0110011: return '4';
+    case 0b1011011: return '5'; case 0b1011111: return '6'; case 0b1110000: return '7';
+    case 0b1111111: return '8'; case 0b1110011: return '9'; case 0b1110111: return 'A';
+    case 0b1001110: return 'C'; case 0b1001111: return 'E'; case 0b1011110: return 'G';
+    case 0b0110111: return 'H'; case 0b0111100: return 'J'; case 0b0001110: return 'L';
+    case 0b1010100: return 'M'; case 0b1110110: return 'N'; case 0b1101011: return 'Q';
+    case 0b1100110: return 'R'; case 0b0111110: return 'U'; case 0b0101010: return 'W';
+    case 0b1111101: return 'a'; case 0b0011111: return 'b'; case 0b0001101: return 'c';
+    case 0b0111101: return 'd'; case 0b1101111: return 'e'; case 0b1000111: return 'f';
+    case 0b0010111: return 'h'; case 0b0000100: return 'i'; case 0b0000001: return 'j';
+    case 0b1010111: return 'k'; case 0b0000110: return 'l'; case 0b0010100: return 'm';
+    case 0b0010101: return 'n'; case 0b0011101: return 'o'; case 0b1100111: return 'p';
+    case 0b0000101: return 'r'; case 0b0001111: return 't'; case 0b0011100: return 'u';
+    case 0b0111011: return 'y'; default: return '-';
   }
 }
 
 void BalboaGSComponent::decode_display_data() {
-  uint8_t seg[4] = {0, 0, 0, 0};
-  for (int c = 0; c < 4; c++) {
-    for (int b = 0; b < 7; b++) {
-      seg[c] = (seg[c] << 1) | (this->display_data_buffer_[c * 7 + b] & 0x01);
-    }
-    this->lcd_display_[c] = this->lookup_lcd_character(seg[c]);
-  }
+  uint8_t s[4] = {0, 0, 0, 0};
+  for (int i = 1; i <= 28; i++) s[(i - 1) / 7] = (s[(i - 1) / 7] << 1) | (display_data_buffer_[i] & 1);
+  char ch[4] = {lookup_lcd_character(s[3]), lookup_lcd_character(s[2]), lookup_lcd_character(s[1]), lookup_lcd_character(s[0])};
+  for (int i = 29; i <= 71; i++) raw_status_bits_[i - 29] = display_data_buffer_[i] ? '1' : '0';
+  raw_status_bits_[43] = '\0';
 
-  this->display_colon_ = this->display_data_buffer_[30];
-  if (this->display_colon_) {
-    char d0 = this->lcd_display_[0];
-    char d1 = this->lcd_display_[1];
-    char d2 = this->lcd_display_[2];
-    char d3 = this->lcd_display_[3];
-    this->lcd_display_[0] = d0;
-    this->lcd_display_[1] = d1;
-    this->lcd_display_[2] = ':';
-    this->lcd_display_[3] = d2;
-    this->lcd_display_[4] = d3;
-    this->lcd_display_[5] = '\0';
+  display_colon_ = display_data_buffer_[30];
+  display_backlight_ = display_data_buffer_[33];
+  display_filter1_ = display_data_buffer_[36];
+  display_filter2_ = display_data_buffer_[37];
+  display_heater_ = display_heat_icon_ = display_data_buffer_[39];
+  display_button_ = display_data_buffer_[40];
+  display_blower_ = display_data_buffer_[42];
+  display_filter_ = display_data_buffer_[43];
+  display_filtration_ = display_data_buffer_[44];
+  display_light_ = display_data_buffer_[47];
+  display_pump1_ = display_data_buffer_[48];
+  display_pump2_ = display_data_buffer_[49];
+  display_standard_mode_ = display_data_buffer_[59];
+  display_eco_mode_ = display_data_buffer_[60];
+  display_pm_ = display_data_buffer_[61];
+  display_am_ = display_data_buffer_[63];
+
+  if (display_filtration_ && ch[2] != 'L' && ch[2] != 't' && ch[0] >= '0' && ch[0] <= '9') {
+    float val = (ch[0] - '0') * 10.0f + (ch[1] - '0') + (ch[2] - '0') * 0.1f;
+    if (display_button_) set_temperature_ = val;
+    else if (val > 0.0f) water_temperature_ = val;
+    snprintf(lcd_display_, sizeof(lcd_display_), "%c%c.%c%c", ch[0], ch[1], ch[2], ch[3]);
+  } else if (display_colon_) {
+    snprintf(lcd_display_, sizeof(lcd_display_), "%c%c:%c%c", ch[0], ch[1], ch[2], ch[3]);
   } else {
-    this->lcd_display_[4] = '\0';
-  }
-
-  for (int i = 29; i <= 70; i++) {
-    this->raw_status_bits_[i - 29] = this->display_data_buffer_[i] ? '1' : '0';
-  }
-  this->raw_status_bits_[42] = '\0';
-
-  this->display_button_ = this->display_data_buffer_[29];
-  this->display_backlight_ = this->display_data_buffer_[33];
-  this->display_filter1_ = this->display_data_buffer_[36];
-  this->display_filter2_ = this->display_data_buffer_[37];
-  this->display_heat_icon_ = this->display_data_buffer_[39];
-  this->display_filter_ = this->display_data_buffer_[43];
-  this->display_filtration_ = this->display_data_buffer_[44];
-  this->display_heater_ = this->display_data_buffer_[47];
-  this->display_pump1_ = this->display_data_buffer_[48];
-  this->display_standard_mode_ = this->display_data_buffer_[59];
-  this->display_pump2_ = this->display_data_buffer_[59];
-  this->display_blower_ = this->display_data_buffer_[60];
-  this->display_eco_mode_ = this->display_data_buffer_[60];
-  this->display_pm_ = this->display_data_buffer_[61];
-  this->display_am_ = this->display_data_buffer_[63];
-
-  if (!this->display_colon_ && (this->lcd_display_[3] == 'C' || this->lcd_display_[3] == 'F')) {
-    char num_str[5] = {this->lcd_display_[0], this->lcd_display_[1], '.', this->lcd_display_[2], '\0'};
-    char *endptr = nullptr;
-    float parsed_temp = std::strtof(num_str, &endptr);
-    if (endptr != num_str && parsed_temp > 5.0f && parsed_temp < 45.0f) {
-      if (this->display_button_) {
-        this->set_temperature_ = parsed_temp;
-      } else {
-        this->water_temperature_ = parsed_temp;
-      }
-    }
+    if (ch[1] == '5') ch[1] = 'S';
+    if (ch[3] == 'p') ch[3] = 'P';
+    snprintf(lcd_display_, sizeof(lcd_display_), "%c%c%c%c", ch[0], ch[1], ch[2], ch[3]);
   }
 }
 
 void BalboaSwitch::write_state(bool state) {
-  if (this->parent_ != nullptr) {
-    this->parent_->queue_command(this->type_);
-  }
+  if (parent_ != nullptr) { parent_->queue_command(type_); publish_state(state); }
 }
-
-void BalboaButton::press_action() {
-  if (this->parent_ != nullptr) {
-    this->parent_->queue_command(this->type_);
-  }
-}
-
+void BalboaButton::press_action() { if (parent_ != nullptr) parent_->queue_command(type_); }
 void BalboaClimate::control(const climate::ClimateCall &call) {
-  if (call.get_target_temperature().has_value() && this->parent_ != nullptr) {
-    float target = *call.get_target_temperature();
-    this->parent_->set_target_temperature(target);
-    this->target_temperature = target;
-    this->publish_state();
+  if (call.get_target_temperature().has_value() && parent_ != nullptr) {
+    float t = *call.get_target_temperature();
+    parent_->set_target_temperature(t);
+    target_temperature = t;
+    publish_state();
   }
 }
-
 }  // namespace balboa_gs
 }  // namespace esphome
