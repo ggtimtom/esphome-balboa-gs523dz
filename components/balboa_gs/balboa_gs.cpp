@@ -81,10 +81,10 @@ void BalboaGSComponent::update() {
   }
   if (this->heating_mode_text_ != nullptr) {
     if (this->heating_mode_select_ != nullptr) {
-         std::string current_mode = this->display_standard_mode_ ? "Standard" : (this->display_eco_mode_ ? "Eco" : "Sleep");
-         if (this->heating_mode_select_->state != current_mode) {
-              this->heating_mode_select_->publish_state(current_mode);
-         }
+      std::string current_mode = this->display_standard_mode_ ? "Standard" : (this->display_eco_mode_ ? "Eco" : "Sleep");
+      if (!this->heating_mode_select_->has_state() || this->heating_mode_select_->current_option() != current_mode) {
+       this->heating_mode_select_->publish_state(current_mode);
+      }
     }
     if (this->display_standard_mode_) {
       this->heating_mode_text_->publish_state("Standard");
