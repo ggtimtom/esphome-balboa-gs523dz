@@ -1,7 +1,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import pins
-from esphome.components import sensor, text_sensor, binary_sensor, switch, button, climate
+from esphome.components import sensor, text_sensor, binary_sensor, switch, button, climate, select
 from esphome.const import (
     CONF_ID,
     UNIT_CELSIUS,
@@ -10,13 +10,14 @@ from esphome.const import (
 )
 
 CODEOWNERS = ["@ggtimtom"]
-AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor", "switch", "button", "climate"]
+AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor", "switch", "button", "climate", "select"]
 
 balboa_ns = cg.esphome_ns.namespace("balboa_gs")
 BalboaGSComponent = balboa_ns.class_("BalboaGSComponent", cg.PollingComponent)
 BalboaClimate = balboa_ns.class_("BalboaClimate", climate.Climate, cg.Component)
 BalboaSwitch = balboa_ns.class_("BalboaSwitch", switch.Switch)
 BalboaButton = balboa_ns.class_("BalboaButton", button.Button)
+BalboaSelect = balboa_ns.class_("BalboaSelect", select.Select)
 
 CONF_CLOCK_PIN = "clock_pin"
 CONF_READ_PIN = "read_pin"
@@ -57,6 +58,7 @@ CONF_PUMP2_BUTTON = "pump2_button"
 CONF_BLOWER_BUTTON = "blower_button"
 
 CONF_CLIMATE = "thermostat"
+CONF_HEATING_MODE_SELECT = "heating_mode_select"
 
 BINARY_SENSOR_KEYS = [
     CONF_HEATER,
@@ -107,6 +109,7 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_LIGHT): switch.switch_schema(BalboaSwitch),
     **{cv.Optional(k): button.button_schema(BalboaButton) for k, _ in BUTTON_KEYS},
     cv.Optional(CONF_CLIMATE): climate.climate_schema(BalboaClimate),
+    cv.Optional(CONF_HEATING_MODE_SELECT): select.select_schema(BalboaSelect),
 }).extend(cv.polling_component_schema("2s"))
 
 async def to_code(config):
@@ -147,3 +150,11 @@ async def to_code(config):
         clim = await climate.new_climate(config[CONF_CLIMATE])
         cg.add(clim.set_parent(var))
         cg.add(var.set_climate(clim))
+
+    if CONF_HEATING_MODE_SELECT in config:
+        sel = await select.new_select(
+            config[CONF_HEATING_MODE_SELECT],
+            options=["Standard", "Eco", "Sleep"],
+        )
+        cg.add(sel.set_parent(var))
+        cg.add(var.set_heating_mode_select(sel))
