@@ -75,7 +75,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/ggtimtom/esphome-balboa-gs523dz
-      ref: main
+      ref: v1.0.0
     components: [ balboa_gs ]
     refresh: 0s
 
@@ -134,6 +134,10 @@ balboa_gs:
 ## 🛠️ Protocol Notes & Limitations
 
 * **Temperature Adjustment:** The Balboa GS bus does not accept direct numeric target temperatures. When changing the target temperature via the `thermostat` entity, the component calculates the difference in `0.5 °C` steps and asynchronously simulates the required number of `Temp Up` / `Temp Down` button presses (with a `500 ms` interval).
+* * **Automatic Target Temperature:** On boot, the component sends a single `Temp Up` pulse once to fetch the current target temperature from the bus without changing the setpoint.
+* **Live Bus Status:** Hardware states are decoded directly from the 72-bit stream (`Heater` bit 39, `Blower` bit 42, `Light` bit 47, `Pump 1` bit 48, `Pump 2` bit 49, `Standard` bit 59, `Eco` bit 60).
+* **Heating Mode Dropdown:** Single-step mode changes trigger `Temp Up` + `Mode` (`500 ms` apart), while two-step changes add a `4 s` pause so the panel cleanly exits its menu between steps.
+
 
 
 ---
